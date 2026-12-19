@@ -3,12 +3,10 @@ const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
 const path = require('path');
-const fs = require('fs');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { createClient } = require('@libsql/client');
-const multer = require('multer');
 const speakeasy = require('speakeasy');
 const QRCode = require('qrcode');
 const rateLimit = require('express-rate-limit');
@@ -16,9 +14,13 @@ const rateLimit = require('express-rate-limit');
 const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
 const APP_URL = process.env.APP_URL || 'https://rm-by-rillzy-dex.vercel.app';
 
-// ===== TURSO DATABASE =====
+// ===== TURSO =====
+if (!process.env.TURSO_DATABASE_URL || !process.env.TURSO_AUTH_TOKEN) {
+  console.warn('⚠️  TURSO env belum diset — DB akan error di production');
+}
+
 const db = createClient({
-  url: process.env.TURSO_DATABASE_URL,
+  url: process.env.TURSO_DATABASE_URL || 'file:local.db',
   authToken: process.env.TURSO_AUTH_TOKEN
 });
 
@@ -91,17 +93,29 @@ app.use(cors());
 app.use(express.json({ limit: '20mb' }));
 app.use(morgan('dev'));
 
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: { ok: false, error: 'Terlalu banyak percobaan.' } });
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: { ok: false, error: 'Terlalu banyak percobaan.' } });
 const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300, message: { ok: false, error: 'Terlalu banyak request.' } });
 app.use('/api/', apiLimiter);
 
-app.use(async (req, res, next) => {
-  try { await ensureSchema(); next(); }
-  catch (e) { E(res, 'DB error: ' + e.message, 500); }
+// Health check — JANGAN butuh DB
+app.get('/api/health', (req, res) => {
+  J(res, {
+    service: 'Rillzy Dex AM Engine',
+    version: '1.0.0',
+    platform: 'vercel',
+    dbConfigured: Boolean(process.env.TURSO_DATABASE_URL),
+    timestamp: new Date().toISOString()
+  });
 });
 
-app.get('/api/health', (req, res) => {
-  J(res, { service: 'Rillzy Dex AM Engine', version: '1.0.0', platform: 'vercel', timestamp: new Date().toISOString() });
+// Middleware: ensure schema — dipasang setelah /health
+app.use(async (req, res, next) => {
+  if (req.path === '/api/health') return next();
+  try { await ensureSchema(); next(); }
+  catch (e) {
+    console.error('Schema error:', e);
+    E(res, 'DB error: ' + e.message, 500);
+  }
 });
 
 // ===== AUTH =====
@@ -126,7 +140,7 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
     const token = sign(user);
     await audit(req, 'auth.register', 'user', user.id);
     J(res, { data: { user, token } }, 201);
-  } catch (e) { E(res, e.message, 500); }
+  } catch (e) { console.error(e); E(res, e.message, 500); }
 });
 
 app.post('/api/auth/login', authLimiter, async (req, res) => {
@@ -150,7 +164,7 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
     const token = sign(user);
     await audit(req, 'auth.login.success', 'user', user.id);
     J(res, { data: { user, token } });
-  } catch (e) { E(res, e.message, 500); }
+  } catch (e) { console.error(e); E(res, e.message, 500); }
 });
 
 app.get('/api/auth/me', auth, async (req, res) => {
@@ -161,98 +175,114 @@ app.get('/api/auth/me', auth, async (req, res) => {
 
 // ===== PRESETS =====
 app.get('/api/presets', optAuth, async (req, res) => {
-  const { search = '', limit = 100, mine } = req.query;
-  let sql = 'SELECT * FROM presets WHERE 1=1';
-  const args = [];
-  if (search) { sql += ' AND (name LIKE ? OR desc LIKE ?)'; args.push(`%${search}%`, `%${search}%`); }
-  if (mine === '1' && req.user) { sql += ' AND owner_id = ?'; args.push(req.user.id); }
-  sql += ' ORDER BY created_at DESC LIMIT ?';
-  args.push(Number(limit));
-  const r = await db.execute({ sql, args });
-  const data = r.rows.map(row => ({ ...row, tags: row.tags ? JSON.parse(row.tags) : [] }));
-  J(res, { total: data.length, data });
+  try {
+    const { search = '', limit = 100, mine } = req.query;
+    let sql = 'SELECT * FROM presets WHERE 1=1';
+    const args = [];
+    if (search) { sql += ' AND (name LIKE ? OR desc LIKE ?)'; args.push(`%${search}%`, `%${search}%`); }
+    if (mine === '1' && req.user) { sql += ' AND owner_id = ?'; args.push(req.user.id); }
+    sql += ' ORDER BY created_at DESC LIMIT ?';
+    args.push(Number(limit));
+    const r = await db.execute({ sql, args });
+    const data = r.rows.map(row => ({ ...row, tags: row.tags ? JSON.parse(row.tags) : [] }));
+    J(res, { total: data.length, data });
+  } catch (e) { E(res, e.message, 500); }
 });
 
 app.post('/api/presets', auth, async (req, res) => {
-  const { name, desc = '', tags = [], xml = null } = req.body || {};
-  if (!name) return E(res, 'name wajib');
-  const result = await db.execute({
-    sql: 'INSERT INTO presets (owner_id, name, desc, tags, xml) VALUES (?, ?, ?, ?, ?)',
-    args: [req.user.id, name, desc, JSON.stringify(tags), xml]
-  });
-  const r = await db.execute({ sql: 'SELECT * FROM presets WHERE id = ?', args: [result.lastInsertRowid] });
-  const data = { ...r.rows[0], tags: JSON.parse(r.rows[0].tags || '[]') };
-  await audit(req, 'preset.create', 'preset', data.id);
-  J(res, { data }, 201);
+  try {
+    const { name, desc = '', tags = [], xml = null } = req.body || {};
+    if (!name) return E(res, 'name wajib');
+    const result = await db.execute({
+      sql: 'INSERT INTO presets (owner_id, name, desc, tags, xml) VALUES (?, ?, ?, ?, ?)',
+      args: [req.user.id, name, desc, JSON.stringify(tags), xml]
+    });
+    const r = await db.execute({ sql: 'SELECT * FROM presets WHERE id = ?', args: [result.lastInsertRowid] });
+    const data = { ...r.rows[0], tags: JSON.parse(r.rows[0].tags || '[]') };
+    await audit(req, 'preset.create', 'preset', data.id);
+    J(res, { data }, 201);
+  } catch (e) { E(res, e.message, 500); }
 });
 
 app.get('/api/presets/:id', async (req, res) => {
-  const r = await db.execute({ sql: 'SELECT * FROM presets WHERE id = ?', args: [req.params.id] });
-  if (!r.rows.length) return E(res, 'Preset tidak ditemukan', 404);
-  const row = r.rows[0];
-  J(res, { data: { ...row, tags: row.tags ? JSON.parse(row.tags) : [] } });
+  try {
+    const r = await db.execute({ sql: 'SELECT * FROM presets WHERE id = ?', args: [req.params.id] });
+    if (!r.rows.length) return E(res, 'Preset tidak ditemukan', 404);
+    const row = r.rows[0];
+    J(res, { data: { ...row, tags: row.tags ? JSON.parse(row.tags) : [] } });
+  } catch (e) { E(res, e.message, 500); }
 });
 
 // ===== MARKET =====
 app.get('/api/market', async (req, res) => {
-  const { search = '', limit = 50 } = req.query;
-  let sql = `SELECT m.*, u.username AS author FROM market_presets m INNER JOIN users u ON m.author_id = u.id WHERE m.published = 1`;
-  const args = [];
-  if (search) { sql += ' AND (m.title LIKE ? OR m.description LIKE ?)'; args.push(`%${search}%`, `%${search}%`); }
-  sql += ' ORDER BY m.downloads DESC LIMIT ?';
-  args.push(Number(limit));
-  const r = await db.execute({ sql, args });
-  const data = r.rows.map(row => ({ ...row, tags: row.tags ? JSON.parse(row.tags) : [] }));
-  J(res, { total: data.length, data });
+  try {
+    const { search = '', limit = 50 } = req.query;
+    let sql = `SELECT m.*, u.username AS author FROM market_presets m INNER JOIN users u ON m.author_id = u.id WHERE m.published = 1`;
+    const args = [];
+    if (search) { sql += ' AND (m.title LIKE ? OR m.description LIKE ?)'; args.push(`%${search}%`, `%${search}%`); }
+    sql += ' ORDER BY m.downloads DESC LIMIT ?';
+    args.push(Number(limit));
+    const r = await db.execute({ sql, args });
+    const data = r.rows.map(row => ({ ...row, tags: row.tags ? JSON.parse(row.tags) : [] }));
+    J(res, { total: data.length, data });
+  } catch (e) { E(res, e.message, 500); }
 });
 
 app.post('/api/market/publish', auth, async (req, res) => {
-  const { presetId, title, description = '', category = 'general', tags = [], price = 0 } = req.body || {};
-  if (!presetId || !title) return E(res, 'presetId & title wajib');
-  const p = await db.execute({ sql: 'SELECT * FROM presets WHERE id = ?', args: [presetId] });
-  if (!p.rows.length) return E(res, 'Preset tidak ada', 404);
-  if (p.rows[0].owner_id !== req.user.id) return E(res, 'Bukan pemilik', 403);
-  const result = await db.execute({
-    sql: 'INSERT INTO market_presets (preset_id, author_id, title, description, category, tags, price) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    args: [presetId, req.user.id, title, description, category, JSON.stringify(tags), price]
-  });
-  const r = await db.execute({ sql: 'SELECT * FROM market_presets WHERE id = ?', args: [result.lastInsertRowid] });
-  J(res, { data: { ...r.rows[0], tags: JSON.parse(r.rows[0].tags || '[]') } }, 201);
+  try {
+    const { presetId, title, description = '', category = 'general', tags = [], price = 0 } = req.body || {};
+    if (!presetId || !title) return E(res, 'presetId & title wajib');
+    const p = await db.execute({ sql: 'SELECT * FROM presets WHERE id = ?', args: [presetId] });
+    if (!p.rows.length) return E(res, 'Preset tidak ada', 404);
+    if (p.rows[0].owner_id !== req.user.id) return E(res, 'Bukan pemilik', 403);
+    const result = await db.execute({
+      sql: 'INSERT INTO market_presets (preset_id, author_id, title, description, category, tags, price) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      args: [presetId, req.user.id, title, description, category, JSON.stringify(tags), price]
+    });
+    const r = await db.execute({ sql: 'SELECT * FROM market_presets WHERE id = ?', args: [result.lastInsertRowid] });
+    J(res, { data: { ...r.rows[0], tags: JSON.parse(r.rows[0].tags || '[]') } }, 201);
+  } catch (e) { E(res, e.message, 500); }
 });
 
 // ===== AI GENERATOR =====
 app.post('/api/ai/generate', auth, async (req, res) => {
-  const { prompt, duration = 5 } = req.body || {};
-  if (!prompt) return E(res, 'prompt wajib');
-  const p = prompt.toLowerCase();
-  const effects = [];
-  if (p.includes('glitch')) effects.push({ name: 'Glitch', strength: '0.5' });
-  if (p.includes('blur')) effects.push({ name: 'GaussianBlur', radius: '8' });
-  if (p.includes('neon') || p.includes('glow')) effects.push({ name: 'Glow', color: '#ff71ce' });
-  if (p.includes('zoom')) effects.push({ name: 'Zoom', from: '1.0', to: '1.3' });
-  if (!effects.length) effects.push({ name: 'GaussianBlur', radius: '4' });
-  const fx = effects.map(e => {
-    const params = Object.entries(e).filter(([k]) => k !== 'name').map(([k, v]) => `${k}="${v}"`).join(' ');
-    return `    <effect name="${e.name}" ${params}/>`;
-  }).join('\n');
-  const xml = `<preset name="${prompt.slice(0, 40)}" duration="${duration}">\n  <effects>\n${fx}\n  </effects>\n</preset>`;
-  J(res, { data: { xml, mode: 'local' } });
+  try {
+    const { prompt, duration = 5 } = req.body || {};
+    if (!prompt) return E(res, 'prompt wajib');
+    const p = prompt.toLowerCase();
+    const effects = [];
+    if (p.includes('glitch')) effects.push({ name: 'Glitch', strength: '0.5' });
+    if (p.includes('blur')) effects.push({ name: 'GaussianBlur', radius: '8' });
+    if (p.includes('neon') || p.includes('glow')) effects.push({ name: 'Glow', color: '#ff71ce' });
+    if (p.includes('zoom')) effects.push({ name: 'Zoom', from: '1.0', to: '1.3' });
+    if (!effects.length) effects.push({ name: 'GaussianBlur', radius: '4' });
+    const fx = effects.map(e => {
+      const params = Object.entries(e).filter(([k]) => k !== 'name').map(([k, v]) => `${k}="${v}"`).join(' ');
+      return `    <effect name="${e.name}" ${params}/>`;
+    }).join('\n');
+    const xml = `<preset name="${prompt.slice(0, 40)}" duration="${duration}">\n  <effects>\n${fx}\n  </effects>\n</preset>`;
+    J(res, { data: { xml, mode: 'local' } });
+  } catch (e) { E(res, e.message, 500); }
 });
 
 // ===== SUBSCRIPTION =====
 app.get('/api/subscription/plans', async (req, res) => {
-  const r = await db.execute('SELECT * FROM plans WHERE active = 1');
-  const data = r.rows.map(p => ({ ...p, features: p.features ? JSON.parse(p.features) : [] }));
-  J(res, { data });
+  try {
+    const r = await db.execute('SELECT * FROM plans WHERE active = 1');
+    const data = r.rows.map(p => ({ ...p, features: p.features ? JSON.parse(p.features) : [] }));
+    J(res, { data });
+  } catch (e) { E(res, e.message, 500); }
 });
 
 // ===== ADMIN =====
 app.get('/api/admin/stats', auth, async (req, res) => {
-  if (req.user.role !== 'admin') return E(res, 'Admin required', 403);
-  const users = await db.execute('SELECT COUNT(*) as c FROM users');
-  const presets = await db.execute('SELECT COUNT(*) as c FROM presets');
-  const renders = await db.execute('SELECT COUNT(*) as c FROM renders');
-  J(res, { data: { totalUsers: users.rows[0].c, totalPresets: presets.rows[0].c, totalRenders: renders.rows[0].c } });
+  try {
+    if (req.user.role !== 'admin') return E(res, 'Admin required', 403);
+    const users = await db.execute('SELECT COUNT(*) as c FROM users');
+    const presets = await db.execute('SELECT COUNT(*) as c FROM presets');
+    const renders = await db.execute('SELECT COUNT(*) as c FROM renders');
+    J(res, { data: { totalUsers: users.rows[0].c, totalPresets: presets.rows[0].c, totalRenders: renders.rows[0].c } });
+  } catch (e) { E(res, e.message, 500); }
 });
 
 // ===== STATIC FRONTEND =====
@@ -261,7 +291,7 @@ app.use(express.static(__dirname, { index: 'index.html' }));
 app.use('/api', (req, res) => E(res, 'Endpoint tidak ditemukan', 404));
 
 app.use((err, req, res, next) => {
-  console.error('❌', err);
+  console.error('❌ Unhandled:', err);
   E(res, err.message, 500);
 });
 
