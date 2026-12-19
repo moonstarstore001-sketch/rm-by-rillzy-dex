@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Export/Import — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">DATA</p>
+      <h2 class="page-title">📦 EXPORT / IMPORT</h2>
+      <h3 style="font-family: 'Bangers', cursive; color: #fff; margin: 1rem 0 .5rem;">📤 EXPORT</h3>
+      <button class="btn" id="btnExport">DOWNLOAD ZIP</button>
+      <hr style="margin: 2rem 0; border: 1px solid rgba(255,255,255,.15);" />
+      <h3 style="font-family: 'Bangers', cursive; color: #fff; margin: 1rem 0 .5rem;">📥 IMPORT</h3>
+      <div class="form-field"><label>File ZIP</label><input id="zipFile" type="file" accept=".zip" /></div>
+      <button class="btn" id="btnImport">IMPORT ZIP</button>
+      <div class="result-box" id="out">Siap.</div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    if (!Auth.isLoggedIn()) location.href = '/login.html';
+    document.getElementById('btnExport').onclick = async () => {
+      const out = document.getElementById('out');
+      out.textContent = '⏳ Menyiapkan...';
+      try {
+        const res = await fetch('/api/export/presets', { headers: Auth.headers() });
+        if (!res.ok) throw new Error('Server ' + res.status);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `rillzy-presets-${Date.now()}.zip`;
+        a.click();
+        URL.revokeObjectURL(url);
+        out.textContent = '✅ Download selesai.';
+      } catch (e) { out.textContent = '❌ ' + e.message; }
+    };
+    document.getElementById('btnImport').onclick = async () => {
+      const file = document.getElementById('zipFile').files[0];
+      if (!file) return document.getElementById('out').textContent = '❌ Pilih ZIP.';
+      document.getElementById('out').textContent = '⏳ Import...';
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/import/presets', { method: 'POST', headers: Auth.headers(), body: fd });
+      const d = await res.json();
+      document.getElementById('out').textContent = d.ok ? `✅ Import ${d.data.imported} preset.` : '❌ ' + d.error;
+    };
+  </script>
+</body>
+</html>

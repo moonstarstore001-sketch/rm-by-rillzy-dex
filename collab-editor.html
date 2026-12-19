@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Collab Editor — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    #editor { width: 100%; min-height: 400px; padding: 1rem; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.35); color: #45f0df; font-family: 'VT323', monospace; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">COLLABORATION</p>
+      <h2 class="page-title">👥 COLLAB EDITOR</h2>
+      <div id="joinForm">
+        <div class="form-field"><label>Room ID</label><input id="roomId" placeholder="Dapat dari owner" /></div>
+        <button class="btn" id="btnJoin">GABUNG</button>
+        <button class="btn btn-secondary" id="btnCreate">BUAT ROOM BARU</button>
+      </div>
+      <div id="roomView" style="display: none;">
+        <p style="font-family: 'VT323', monospace; color: #fff8;">Room: <span id="roomLabel">-</span> · <span id="connStatus">⚪</span></p>
+        <textarea id="editor" placeholder="XML preset..."></textarea>
+        <button class="btn btn-secondary" id="btnLeave" style="margin-top: 1rem;">KELUAR</button>
+      </div>
+      <div class="result-box" id="out">Pilih buat room atau gabung.</div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    if (!Auth.isLoggedIn()) location.href = '/login.html';
+    let ws = null;
+    async function connectRoom(roomId) {
+      document.getElementById('joinForm').style.display = 'none';
+      document.getElementById('roomView').style.display = 'block';
+      document.getElementById('roomLabel').textContent = roomId;
+
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      ws = new WebSocket(`${proto}://${location.host}/collab?room=${roomId}`);
+
+      ws.onopen = () => document.getElementById('connStatus').textContent = '🟢';
+      ws.onclose = () => document.getElementById('connStatus').textContent = '⚪';
+      ws.onmessage = (e) => {
+        try {
+          const msg = JSON.parse(e.data);
+          if (msg.type === 'sync') document.getElementById('editor').value = msg.text;
+        } catch {}
+      };
+
+      const editor = document.getElementById('editor');
+      editor.addEventListener('input', () => {
+        if (ws?.readyState === 1) ws.send(JSON.stringify({ type: 'update', text: editor.value }));
+      });
+    }
+    document.getElementById('btnCreate').onclick = async () => {
+      const name = prompt('Nama room:');
+      if (!name) return;
+      const res = await fetch('/api/rooms', { method: 'POST', headers: { ...Auth.headers(), 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+      const d = await res.json();
+      if (!d.ok) return document.getElementById('out').textContent = '❌ ' + d.error;
+      document.getElementById('out').textContent = `✅ Room ID: ${d.data.id}\nBagikan ke teman!`;
+      connectRoom(d.data.id);
+    };
+    document.getElementById('btnJoin').onclick = () => {
+      const id = document.getElementById('roomId').value.trim();
+      if (!id) return;
+      connectRoom(id);
+    };
+    document.getElementById('btnLeave').onclick = () => {
+      if (ws) ws.close();
+      location.reload();
+    };
+  </script>
+</body>
+</html>

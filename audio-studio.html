@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Audio Studio — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">ALAT</p>
+      <h2 class="page-title">🎵 AUDIO STUDIO</h2>
+      <div class="form-field"><label>File audio</label><input id="audioFile" type="file" accept="audio/*" /></div>
+      <div class="form-field"><label>Volume</label><input id="vol" type="range" min="0" max="1" step="0.01" value="0.8" /></div>
+      <button class="btn" id="btnPlay">PUTAR</button>
+      <button class="btn btn-secondary" id="btnStop">STOP</button>
+      <audio id="player" hidden></audio>
+      <div class="result-box" id="out">Belum ada audio.</div>
+    </section>
+  </div>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    const player = document.getElementById('player'), out = document.getElementById('out');
+    document.getElementById('audioFile').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      player.src = URL.createObjectURL(f);
+      out.textContent = `📁 ${f.name} siap.`;
+    };
+    document.getElementById('vol').oninput = e => player.volume = e.target.value;
+    document.getElementById('btnPlay').onclick = () => { if (player.src) { player.play(); out.textContent = '▶️ Memutar...'; } else out.textContent = '❌ Pilih audio.'; };
+    document.getElementById('btnStop').onclick = () => { player.pause(); player.currentTime = 0; out.textContent = '⏹️ Stop.'; };
+  </script>
+</body>
+</html>

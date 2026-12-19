@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Checkout — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/marketplace.html">← Marketplace</a>
+    <section class="glass">
+      <p class="section-label">PAYMENT</p>
+      <h2 class="page-title">💳 CHECKOUT</h2>
+      <div id="content">Memuat...</div>
+      <div class="result-box" id="out">Menunggu.</div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const out = document.getElementById('out');
+    if (params.get('status') === 'finish') {
+      out.textContent = `✅ Pembayaran selesai! Order: ${params.get('order')}`;
+      // Auto-confirm dummy
+      if (params.get('dummy') === '1') {
+        fetch('/api/payment/callback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: params.get('order'), status: 'paid' }) });
+      }
+    } else if (params.get('market')) {
+      (async () => {
+        const res = await fetch(`/api/market/${params.get('market')}`);
+        const d = await res.json();
+        if (!d.ok) return out.textContent = '❌ ' + d.error;
+        const item = d.data;
+        document.getElementById('content').innerHTML = `
+          <div style="background:rgba(0,0,0,.3);padding:1.5rem;border-radius:12px;">
+            <h3 style="font-family:'Bangers',cursive;color:#fff;">${item.title}</h3>
+            <p style="color:#fffa;">${item.description || ''}</p>
+            <p style="font-family:'Orbitron',monospace;font-size:2rem;color:#45f0df;">Rp ${item.price.toLocaleString('id-ID')}</p>
+            <button class="btn" id="btnPay">BAYAR</button>
+          </div>
+        `;
+        document.getElementById('btnPay').onclick = async () => {
+          if (!Auth.isLoggedIn()) return location.href = '/login.html';
+          const r = await fetch('/api/payment/checkout', { method: 'POST', headers: { ...Auth.headers(), 'Content-Type': 'application/json' }, body: JSON.stringify({ marketId: Number(params.get('market')) }) });
+          const dd = await r.json();
+          if (!dd.ok) return out.textContent = '❌ ' + dd.error;
+          location.href = dd.data.redirect_url;
+        };
+      })();
+    }
+  </script>
+</body>
+</html>

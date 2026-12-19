@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin Panel — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .admin-stat { background: rgba(0,0,0,.3); border-radius: 12px; padding: 1rem; text-align: center; }
+    .admin-stat .num { font-family: 'Orbitron', monospace; font-size: 1.8rem; color: #45f0df; }
+    .admin-stat .lbl { font-family: 'VT323', monospace; color: #ffffffaa; font-size: .9rem; }
+    table { width: 100%; border-collapse: collapse; font-family: 'VT323', monospace; font-size: .95rem; }
+    th, td { padding: .6rem; text-align: left; border-bottom: 1px solid rgba(255,255,255,.1); color: #ffffffdd; }
+    th { color: #45f0df; }
+    .tab-row { display: flex; gap: .5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .tab-btn { padding: .5rem 1rem; border-radius: 999px; cursor: pointer; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); color: #fff; font-family: 'VT323', monospace; }
+    .tab-btn.active { background: rgba(1,205,254,.2); border-color: #01cdfe; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">ADMIN</p>
+      <h2 class="page-title">🛡️ ADMIN PANEL</h2>
+      <div class="admin-grid" id="statsGrid">Memuat...</div>
+      <div class="tab-row">
+        <div class="tab-btn active" data-tab="users">USERS</div>
+        <div class="tab-btn" data-tab="presets">PRESETS</div>
+        <div class="tab-btn" data-tab="renders">RENDERS</div>
+        <div class="tab-btn" data-tab="audit">AUDIT</div>
+        <div class="tab-btn" data-tab="analytics">ANALYTICS</div>
+      </div>
+      <div id="tabContent">Memuat...</div>
+      <div class="result-box" id="out" style="margin-top: 1rem;"></div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    const tabContent = document.getElementById('tabContent'), out = document.getElementById('out');
+    async function api(path, opts = {}) {
+      const res = await fetch(path, { ...opts, headers: { ...(opts.headers || {}), ...Auth.headers(), 'Content-Type': 'application/json' } });
+      return res.json();
+    }
+    async function loadStats() {
+      const d = await api('/api/admin/stats');
+      if (!d.ok) return out.textContent = '❌ ' + d.error;
+      const s = d.data;
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="admin-stat"><div class="num">${s.totalUsers}</div><div class="lbl">USERS</div></div>
+        <div class="admin-stat"><div class="num">${s.totalPresets}</div><div class="lbl">PRESETS</div></div>
+        <div class="admin-stat"><div class="num">${s.totalRenders}</div><div class="lbl">RENDERS</div></div>
+        <div class="admin-stat"><div class="num">${s.totalAdmins}</div><div class="lbl">ADMINS</div></div>
+      `;
+    }
+    async function loadUsers() {
+      const d = await api('/api/admin/users');
+      tabContent.innerHTML = `<table><thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th></tr></thead><tbody>${d.data.map(u => `<tr><td>${u.id}</td><td>${u.username}</td><td>${u.email}</td><td>${u.role}</td></tr>`).join('')}</tbody></table>`;
+    }
+    async function loadPresets() {
+      const d = await api('/api/admin/presets');
+      tabContent.innerHTML = `<table><thead><tr><th>ID</th><th>Nama</th><th>Owner</th></tr></thead><tbody>${d.data.map(p => `<tr><td>${p.id}</td><td>${p.name}</td><td>${p.owner_id || '-'}</td></tr>`).join('')}</tbody></table>`;
+    }
+    async function loadRenders() {
+      const d = await api('/api/admin/renders');
+      tabContent.innerHTML = `<table><thead><tr><th>ID</th><th>Nama</th><th>Status</th><th>Progress</th></tr></thead><tbody>${d.data.map(r => `<tr><td>${r.id}</td><td>${r.name}</td><td>${r.status}</td><td>${r.progress}%</td></tr>`).join('')}</tbody></table>`;
+    }
+    async function loadAudit() {
+      const d = await api('/api/admin/audit?limit=100');
+      tabContent.innerHTML = `<table><thead><tr><th>Waktu</th><th>User</th><th>Action</th><th>Target</th></tr></thead><tbody>${d.data.map(l => `<tr><td>${l.created_at}</td><td>${l.username || '-'}</td><td>${l.action}</td><td>${l.target || '-'}</td></tr>`).join('')}</tbody></table>`;
+    }
+    async function loadAnalytics() {
+      const d = await api('/api/admin/analytics');
+      if (!d.ok) return tabContent.textContent = '❌ ' + d.error;
+      const data = d.data;
+      tabContent.innerHTML = `
+        <div class="admin-grid">
+          <div class="admin-stat"><div class="num">${data.totals.rendersToday}</div><div class="lbl">RENDER HARI INI</div></div>
+          <div class="admin-stat"><div class="num">${data.totals.rendersSuccessRate}%</div><div class="lbl">SUKSES</div></div>
+          <div class="admin-stat"><div class="num">${data.totals.activeUsers7d}</div><div class="lbl">USER AKTIF 7H</div></div>
+        </div>
+        <h3 style="font-family: 'Bangers', cursive; color: #fff; margin: 1rem 0 .5rem;">🔥 TOP 10 PRESET</h3>
+        <table><thead><tr><th>#</th><th>Nama</th><th>Render</th></tr></thead><tbody>
+          ${data.topPresets.map((p, i) => `<tr><td>${i+1}</td><td>${p.name}</td><td>${p.render_count}</td></tr>`).join('')}
+        </tbody></table>
+      `;
+    }
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        if (tab === 'users') loadUsers();
+        if (tab === 'presets') loadPresets();
+        if (tab === 'renders') loadRenders();
+        if (tab === 'audit') loadAudit();
+        if (tab === 'analytics') loadAnalytics();
+      };
+    });
+    (async () => {
+      if (!Auth.isLoggedIn()) return location.href = '/login.html';
+      if (Auth.user().role !== 'admin') { out.textContent = '❌ Akses admin diperlukan'; return; }
+      await loadStats();
+      await loadUsers();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cari Preset — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">ALAT</p>
+      <h2 class="page-title">🔍 CARI PRESET</h2>
+      <div class="form-field"><label>Kata kunci</label><input type="text" id="q" placeholder="glitch, neon, transisi..." /></div>
+      <button class="btn" id="btnSearch">CARI</button>
+      <div class="result-box" id="result">Hasil akan muncul di sini.</div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    async function load(q = '') {
+      const result = document.getElementById('result');
+      result.textContent = '⏳ Mencari...';
+      try {
+        const res = await fetch(`/api/presets?search=${encodeURIComponent(q)}`, { headers: Auth.headers() });
+        const d = await res.json();
+        result.textContent = d.data.length ? `📦 Ditemukan ${d.total} preset:\n` + d.data.map(p => `• ${p.name}`).join('\n') : '❌ Tidak ada preset cocok.';
+      } catch (e) { result.textContent = '⚠️ ' + e.message; }
+    }
+    document.getElementById('btnSearch').onclick = () => load(document.getElementById('q').value);
+    load();
+  </script>
+</body>
+</html>

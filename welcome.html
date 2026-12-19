@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Selamat Datang — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <section class="glass" style="text-align:center;padding:3rem 2rem;">
+      <div class="logo-rillzy" style="font-size:3rem;">RILLZY DEX</div>
+      <h1 style="font-family:'Comic Neue',cursive;color:#fff;font-size:2rem;margin:1.5rem 0;">Selamat datang! 🎉</h1>
+      <p style="color:#fffa;max-width:500px;margin:0 auto 2rem;line-height:1.6;">Akunmu siap! Mulai dengan tur singkat 1 menit untuk kenalan dengan semua fitur.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:2rem;">
+        <div style="background:rgba(0,0,0,.3);padding:1rem;border-radius:12px;"><div style="font-size:2rem;">🎬</div><h3 style="font-family:'Bangers',cursive;color:#fff;">Preset Player</h3><p style="color:#fffa;font-family:'VT323',monospace;">Render XML ke MP4</p></div>
+        <div style="background:rgba(0,0,0,.3);padding:1rem;border-radius:12px;"><div style="font-size:2rem;">🤖</div><h3 style="font-family:'Bangers',cursive;color:#fff;">AI Generator</h3><p style="color:#fffa;font-family:'VT323',monospace;">Bikin preset dengan AI</p></div>
+        <div style="background:rgba(0,0,0,.3);padding:1rem;border-radius:12px;"><div style="font-size:2rem;">🛍️</div><h3 style="font-family:'Bangers',cursive;color:#fff;">Marketplace</h3><p style="color:#fffa;font-family:'VT323',monospace;">Jual & beli preset</p></div>
+      </div>
+      <a href="/index.html" class="btn">MULAI SEKARANG</a>
+      <button class="btn btn-secondary" onclick="skip()">LEWATI TUR</button>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    function skip() {
+      if (Auth.isLoggedIn()) fetch('/api/onboarding/dismiss', { method: 'POST', headers: Auth.headers() }).then(() => location.href = '/index.html');
+      else location.href = '/index.html';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Watch — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">LIVE STREAM</p>
+      <h2 class="page-title">👁️ WATCH</h2>
+      <div class="form-field"><label>Stream ID</label><input id="streamId" /></div>
+      <button class="btn" id="btnWatch">TONTON</button>
+      <img id="stage" style="margin-top: 1rem; border-radius: 12px; max-width: 100%; display: none;" />
+      <div class="result-box" id="out">Belum mulai.</div>
+    </section>
+  </div>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    let ws, frame = 0;
+    document.getElementById('btnWatch').onclick = () => {
+      const id = document.getElementById('streamId').value;
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      ws = new WebSocket(`${proto}://${location.host}/ws`);
+      ws.onopen = () => document.getElementById('out').textContent = `🟢 Tersambung ke stream ${id}`;
+      ws.onmessage = (e) => {
+        try {
+          const msg = JSON.parse(e.data);
+          if (msg.type === 'frame' && msg.stream === id) {
+            document.getElementById('stage').src = msg.data;
+            document.getElementById('stage').style.display = 'block';
+            frame++;
+            document.getElementById('out').textContent = `🎬 Frame #${frame}`;
+          }
+        } catch {}
+      };
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Preview Efek — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">ALAT</p>
+      <h2 class="page-title">👁️ PREVIEW EFEK</h2>
+      <div class="form-field"><label>Efek</label><select id="fx"><option value="blur">Blur</option><option value="glow">Glow</option><option value="sepia">Sepia</option><option value="invert">Invert</option></select></div>
+      <div class="form-field"><label>Intensitas</label><input id="amt" type="range" min="0" max="20" value="5" /></div>
+      <div id="stage" style="padding:2rem;text-align:center;background:rgba(0,0,0,.3);border-radius:16px;font-family:'Bangers',cursive;font-size:2rem;color:#fff;">PREVIEW EFEK</div>
+    </section>
+  </div>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    const fx = document.getElementById('fx'), amt = document.getElementById('amt'), stage = document.getElementById('stage');
+    function apply() {
+      const v = amt.value;
+      const map = { blur: `blur(${v}px)`, glow: `drop-shadow(0 0 ${v}px #45f0df)`, sepia: `sepia(${v/20})`, invert: `invert(${v/20})` };
+      stage.style.filter = map[fx.value] || 'none';
+    }
+    fx.onchange = apply; amt.oninput = apply; apply();
+  </script>
+</body>
+</html>

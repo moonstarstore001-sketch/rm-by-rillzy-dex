@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Broadcast — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">LIVE STREAM</p>
+      <h2 class="page-title">📡 BROADCAST</h2>
+      <div class="form-field"><label>Stream ID</label><input id="streamId" /></div>
+      <button class="btn" id="btnStart">MULAI</button>
+      <button class="btn btn-secondary" id="btnStop" style="display: none;">STOP</button>
+      <canvas id="canvas" width="640" height="360" style="margin-top: 1rem; border-radius: 12px; background: #0a0a1e; max-width: 100%;"></canvas>
+      <div class="result-box" id="out">Belum mulai.</div>
+    </section>
+  </div>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    document.getElementById('streamId').value = 'live-' + Math.random().toString(36).slice(2, 8);
+    const canvas = document.getElementById('canvas'), ctx = canvas.getContext('2d');
+    let ws, interval, frame = 0;
+    document.getElementById('btnStart').onclick = () => {
+      const id = document.getElementById('streamId').value;
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      ws = new WebSocket(`${proto}://${location.host}/ws`);
+      ws.onopen = () => {
+        document.getElementById('out').textContent = `🟢 Broadcast aktif — stream: ${id}`;
+        document.getElementById('btnStart').style.display = 'none';
+        document.getElementById('btnStop').style.display = 'inline-block';
+        interval = setInterval(() => {
+          frame++;
+          ctx.fillStyle = '#0a0a1e'; ctx.fillRect(0, 0, 640, 360);
+          ctx.fillStyle = '#45f0df'; ctx.font = 'bold 24px monospace'; ctx.textAlign = 'center';
+          ctx.fillText('FRAME ' + frame, 320, 180);
+          if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'frame', data: canvas.toDataURL('image/jpeg', 0.5), stream: id }));
+        }, 100);
+      };
+    };
+    document.getElementById('btnStop').onclick = () => {
+      clearInterval(interval);
+      if (ws) ws.close();
+      document.getElementById('btnStart').style.display = 'inline-block';
+      document.getElementById('btnStop').style.display = 'none';
+      document.getElementById('out').textContent = '⏹️ Stop.';
+    };
+  </script>
+</body>
+</html>

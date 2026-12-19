@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>2FA Setup — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .qr-box { text-align: center; margin: 1rem 0; }
+    .qr-box img { border-radius: 16px; background: #fff; padding: 12px; width: 220px; }
+    .secret-box { background: rgba(0,0,0,.35); padding: .8rem; border-radius: 10px; font-family: monospace; text-align: center; color: #45f0df; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">KEAMANAN</p>
+      <h2 class="page-title">🔐 SETUP 2FA</h2>
+      <div id="setupBox">Memuat QR...</div>
+      <div class="form-field" style="margin-top:1rem;"><label>Kode 6 digit</label><input id="code" maxlength="6" placeholder="123456" /></div>
+      <button class="btn" id="btnVerify">AKTIFKAN 2FA</button>
+      <div class="result-box" id="out">Belum setup.</div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    if (!Auth.isLoggedIn()) location.href = '/login.html';
+    const out = document.getElementById('out');
+    async function load() {
+      const res = await fetch('/api/2fa/setup', { method: 'POST', headers: Auth.headers() });
+      const d = await res.json();
+      if (!d.ok) return out.textContent = '❌ ' + d.error;
+      document.getElementById('setupBox').innerHTML = `
+        <div class="qr-box"><img src="${d.data.qr}" /></div>
+        <div class="secret-box">${d.data.secret}</div>
+        <p style="text-align:center;color:#fff9;font-size:.9rem;margin-top:.5rem;">Atau manual: copy secret ke Google Authenticator.</p>`;
+    }
+    document.getElementById('btnVerify').onclick = async () => {
+      try {
+        const res = await fetch('/api/2fa/verify', { method: 'POST', headers: { ...Auth.headers(), 'Content-Type': 'application/json' }, body: JSON.stringify({ code: document.getElementById('code').value }) });
+        const d = await res.json();
+        if (!d.ok) throw new Error(d.error);
+        const codesHtml = d.data.backupCodes.map(c => `<div style="padding:.4rem;background:rgba(0,0,0,.4);border-radius:6px;font-family:monospace;color:#fff785;">${c}</div>`).join('');
+        document.getElementById('setupBox').innerHTML = `<div style="background:rgba(255,80,80,.15);border:1px solid rgba(255,80,80,.4);padding:1rem;border-radius:12px;"><p style="color:#ffaa44;font-weight:700;margin-bottom:.5rem;">⚠️ SIMPAN BACKUP CODES!</p><p style="color:#fff9;font-size:.9rem;margin-bottom:.8rem;">Setiap kode hanya bisa dipakai 1x.</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:.4rem;">${codesHtml}</div></div>`;
+        out.textContent = '✅ ' + d.message;
+      } catch (e) { out.textContent = '❌ ' + e.message; }
+    };
+    load();
+  </script>
+</body>
+</html>

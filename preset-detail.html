@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Preset Detail — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/marketplace.html">← Marketplace</a>
+    <section class="glass">
+      <div id="presetInfo">Memuat...</div>
+      <hr style="margin: 1.5rem 0; border: 1px solid rgba(255,255,255,.15);" />
+      <h3 style="font-family: 'Bangers', cursive; color: #fff; margin-bottom: .8rem;">💬 KOMENTAR & RATING</h3>
+      <div id="ratingSummary" style="margin-bottom: 1rem;"></div>
+      <div id="commentForm" style="margin-bottom: 1.5rem;">
+        <div class="form-field">
+          <label>Rating</label>
+          <select id="rating" style="padding: .5rem; border-radius: 8px; background: rgba(0,0,0,.3); color: #fff; font-family: 'VT323', monospace;">
+            <option value="">— Tanpa rating —</option>
+            <option value="5">⭐⭐⭐⭐⭐ (5)</option>
+            <option value="4">⭐⭐⭐⭐ (4)</option>
+            <option value="3">⭐⭐⭐ (3)</option>
+            <option value="2">⭐⭐ (2)</option>
+            <option value="1">⭐ (1)</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Komentar</label><textarea id="commentText" placeholder="Bagikan pengalaman..."></textarea></div>
+        <button class="btn" id="btnPost">KIRIM</button>
+      </div>
+      <div id="commentsList">Memuat komentar...</div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    const marketId = new URLSearchParams(location.search).get('id');
+    if (!marketId) location.href = '/marketplace.html';
+
+    async function load() {
+      const [infoRes, cmRes] = await Promise.all([
+        fetch(`/api/market/${marketId}`),
+        fetch(`/api/market/${marketId}/comments`)
+      ]);
+      const info = await infoRes.json();
+      const cm = await cmRes.json();
+      if (!info.ok) return document.getElementById('presetInfo').textContent = '❌ ' + info.error;
+      const item = info.data;
+      document.getElementById('presetInfo').innerHTML = `
+        <p class="section-label">PRESET DETAIL</p>
+        <h2 class="page-title">${item.title}</h2>
+        <p style="color:#fffa;margin:.5rem 0 1rem;">${item.description || '—'}</p>
+        <p style="font-family:'VT323',monospace;color:#fff8;">oleh <b style="color:#45f0df;">${item.author}</b></p>
+        ${item.price > 0 ? `<p style="font-family:'Orbitron',monospace;font-size:1.5rem;color:#45f0df;">Rp ${item.price.toLocaleString('id-ID')}</p>` : '<p style="color:#45f0df;">GRATIS</p>'}
+        <div style="margin-top:1rem;">
+          ${item.price > 0 ? `<a class="btn" href="/checkout.html?market=${item.id}">BELI</a>` : `<button class="btn" id="btnDownload">DOWNLOAD</button>`}
+        </div>
+      `;
+      const dl = document.getElementById('btnDownload');
+      if (dl) dl.onclick = async () => {
+        const res = await fetch(`/api/market/${marketId}/download`, { method: 'POST', headers: Auth.headers() });
+        const d = await res.json();
+        alert(d.ok ? '✅ XML tersedia di preset kamu.' : '❌ ' + d.error);
+      };
+      const r = cm.data.rating;
+      document.getElementById('ratingSummary').innerHTML = r.count > 0
+        ? `<div style="font-size:1.5rem;color:#fff785;">${'⭐'.repeat(Math.round(r.average))}</div><p style="font-family:'VT323',monospace;color:#fffa;">${r.average} dari 5 · ${r.count} ulasan</p>`
+        : '<p style="font-family:\'VT323\',monospace;color:#fffa;">Belum ada rating.</p>';
+      if (!cm.data.comments.length) {
+        document.getElementById('commentsList').textContent = 'Jadi yang pertama berkomentar!';
+      } else {
+        document.getElementById('commentsList').innerHTML = cm.data.comments.map(c => `
+          <div style="background:rgba(0,0,0,.3);padding:1rem;border-radius:12px;margin-bottom:.8rem;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:.4rem;font-family:'VT323',monospace;">
+              <span style="color:#45f0df;">${c.username}</span>
+              <span style="color:#fff8;font-size:.85rem;">${c.created_at}</span>
+            </div>
+            ${c.rating ? `<div style="font-size:1.2rem;color:#fff785;">${'⭐'.repeat(c.rating)}</div>` : ''}
+            <div style="color:#ffffffdd;line-height:1.5;">${c.comment}</div>
+          </div>
+        `).join('');
+      }
+    }
+    if (Auth.isLoggedIn()) {
+      document.getElementById('btnPost').onclick = async () => {
+        const text = document.getElementById('commentText').value.trim();
+        if (!text) return alert('Isi komentar dulu');
+        const rating = document.getElementById('rating').value;
+        const res = await fetch(`/api/market/${marketId}/comments`, { method: 'POST', headers: { ...Auth.headers(), 'Content-Type': 'application/json' }, body: JSON.stringify({ comment: text, rating: rating ? Number(rating) : null }) });
+        const d = await res.json();
+        if (!d.ok) return alert('❌ ' + d.error);
+        document.getElementById('commentText').value = '';
+        load();
+      };
+    } else {
+      document.getElementById('commentForm').innerHTML = '<a href="/login.html" class="btn">LOGIN DULU</a>';
+    }
+    load();
+  </script>
+</body>
+</html>

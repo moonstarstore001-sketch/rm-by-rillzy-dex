@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Settings — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">AKUN</p>
+      <h2 class="page-title">⚙️ PENGATURAN</h2>
+      <div class="result-box" id="info">Memuat...</div>
+      <button class="btn" id="btnLogout">LOGOUT</button>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    if (!Auth.isLoggedIn()) location.href = '/login.html';
+    const u = Auth.user();
+    document.getElementById('info').innerHTML = `Username: <b>${u.username}</b>\nEmail: <b>${u.email}</b>\nRole: <b>${u.role}</b>\nReferral code: <b>${u.referral_code || '-'}</b>`;
+    document.getElementById('btnLogout').onclick = () => { Auth.logout(); location.href = '/index.html'; };
+  </script>
+</body>
+</html>

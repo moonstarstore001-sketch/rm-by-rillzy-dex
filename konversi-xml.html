@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Konversi XML — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">ALAT</p>
+      <h2 class="page-title">🔄 KONVERSI XML</h2>
+      <div class="form-field"><label>XML sumber</label><textarea id="src" placeholder="<xml>...</xml>"></textarea></div>
+      <div class="form-field"><label>Format tujuan</label><select id="fmt"><option value="json">JSON</option><option value="min">XML minified</option></select></div>
+      <button class="btn" id="btnConvert">KONVERSI</button>
+      <div class="result-box" id="out">Hasil di sini.</div>
+    </section>
+  </div>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    document.getElementById('btnConvert').onclick = () => {
+      const xml = document.getElementById('src').value.trim();
+      const fmt = document.getElementById('fmt').value;
+      const out = document.getElementById('out');
+      if (!xml) return out.textContent = '❌ XML kosong.';
+      if (fmt === 'min') { out.textContent = '✅ XML minified:\n' + xml.replace(/\s+/g, ' '); return; }
+      try {
+        const doc = new DOMParser().parseFromString(xml, 'application/xml');
+        const obj = {};
+        [...doc.documentElement.children].forEach(el => obj[el.tagName] = el.textContent);
+        out.textContent = '✅ JSON:\n' + JSON.stringify(obj, null, 2);
+      } catch (e) { out.textContent = '❌ ' + e.message; }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Marketplace — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .market-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+    .market-card { background: rgba(0,0,0,.3); border-radius: 16px; padding: 1.2rem; border: 1px solid rgba(255,255,255,.15); }
+    .market-card h3 { font-family: 'Bangers', cursive; color: #fff; font-size: 1.15rem; margin-bottom: .3rem; }
+    .market-card p { color: #fffa; font-family: 'VT323', monospace; font-size: .9rem; margin-bottom: .6rem; }
+    .market-stats { display: flex; gap: .8rem; font-family: 'VT323', monospace; font-size: .85rem; color: #45f0df; margin-bottom: .8rem; }
+    .tab-btn { padding: .4rem 1rem; border-radius: 999px; cursor: pointer; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); color: #fff; font-family: 'VT323', monospace; }
+    .tab-btn.active { background: rgba(1,205,254,.2); border-color: #01cdfe; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">MARKETPLACE</p>
+      <h2 class="page-title">🛍️ MARKETPLACE</h2>
+      <div style="display: flex; gap: .5rem; margin-bottom: 1rem; flex-wrap: wrap;">
+        <div class="tab-btn active" data-view="trending">🔥 TRENDING</div>
+        <div class="tab-btn" data-view="recommended">✨ UNTUKMU</div>
+        <div class="tab-btn" data-view="search">🔍 CARI</div>
+      </div>
+      <input id="search" placeholder="Cari preset..." style="width: 100%; margin-bottom: 1rem; padding: .6rem; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.3); color: #fff; font-family: 'VT323', monospace;" />
+      <div class="market-grid" id="grid">Memuat...</div>
+      <div class="result-box" id="out" style="margin-top: 1rem;"></div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    const grid = document.getElementById('grid');
+    const out = document.getElementById('out');
+    let view = 'trending';
+
+    async function load() {
+      grid.textContent = 'Memuat...';
+      const url = view === 'trending' ? '/api/market/trending?limit=20'
+        : view === 'recommended' ? '/api/market/recommended'
+        : `/api/market?search=${encodeURIComponent(document.getElementById('search').value)}`;
+      const res = await fetch(url, { headers: Auth.headers() });
+      const d = await res.json();
+      if (!d.ok) return grid.textContent = '❌ ' + d.error;
+      if (!d.data.length) return grid.textContent = 'Belum ada preset.';
+      grid.innerHTML = d.data.map(m => `
+        <div class="market-card">
+          <h3><a href="/preset-detail.html?id=${m.id}" style="color: #fff; text-decoration: none;">${m.title}</a></h3>
+          <p>${m.description || '—'}</p>
+          <div class="market-stats">
+            <span>⬇️ ${m.downloads}</span>
+            <span>❤️ ${m.likes}</span>
+            <span>👤 ${m.author}</span>
+            ${m.price > 0 ? `<span>💰 Rp ${m.price.toLocaleString('id-ID')}</span>` : '<span style="color: #45f0df;">GRATIS</span>'}
+          </div>
+          <a href="/preset-detail.html?id=${m.id}" class="btn btn-sm">DETAIL</a>
+        </div>
+      `).join('');
+    }
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        view = btn.dataset.view;
+        load();
+      };
+    });
+    document.getElementById('search').oninput = () => { if (view === 'search') load(); };
+    load();
+  </script>
+</body>
+</html>

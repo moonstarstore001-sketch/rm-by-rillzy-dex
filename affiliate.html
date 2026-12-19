@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Affiliate — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .code-box { background: rgba(0,0,0,.4); padding: 1rem; border-radius: 12px; font-family: 'Orbitron', monospace; font-size: 1.5rem; color: #45f0df; text-align: center; letter-spacing: .2em; margin-bottom: 1rem; }
+    .stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; margin: 1rem 0; }
+    .stat-box { background: rgba(0,0,0,.3); padding: 1rem; border-radius: 12px; text-align: center; }
+    .stat-box .num { font-family: 'Orbitron', monospace; font-size: 1.4rem; color: #45f0df; }
+    .stat-box .lbl { font-family: 'VT323', monospace; color: #fff9; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">AFFILIATE</p>
+      <h2 class="page-title">💸 PROGRAM AFFILIATE</h2>
+      <div id="tierBox" style="background: linear-gradient(135deg, rgba(255,113,206,.2), rgba(1,205,254,.2)); border-radius: 16px; padding: 1.5rem; margin-bottom: 1rem; text-align: center;">
+        <div style="font-size: 2.5rem;" id="tierBadge">🥉</div>
+        <div style="font-family: 'Bangers', cursive; font-size: 1.5rem; color: #fff;" id="tierName">BRONZE</div>
+        <div style="font-family: 'VT323', monospace; color: #fff9;" id="tierRate">Komisi: 20%</div>
+        <div id="tierProgress" style="margin-top: 1rem; font-family: 'VT323', monospace; color: #fff8; font-size: .85rem;"></div>
+      </div>
+      <h3 style="font-family: 'Bangers', cursive; color: #fff; margin: 1rem 0 .5rem;">KODE REFERRAL</h3>
+      <div class="code-box" id="code">...</div>
+      <h3 style="font-family: 'Bangers', cursive; color: #fff; margin: 1rem 0 .5rem;">LINK REFERRAL</h3>
+      <div style="display: flex; gap: .5rem;">
+        <input id="refUrl" readonly style="flex: 1; padding: .6rem; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.3); color: #fff; font-family: 'VT323', monospace;" />
+        <button class="btn" id="btnCopy">COPY</button>
+      </div>
+      <div class="stat-row">
+        <div class="stat-box"><div class="num" id="cntReferrals">-</div><div class="lbl">DIUNDANG</div></div>
+        <div class="stat-box"><div class="num" id="cntPending">-</div><div class="lbl">PENDING</div></div>
+        <div class="stat-box"><div class="num" id="cntPaid">-</div><div class="lbl">DIBAYAR</div></div>
+      </div>
+      <h3 style="font-family: 'Bangers', cursive; color: #fff; margin: 1.5rem 0 .5rem;">📈 TIER PROGRAM</h3>
+      <div class="result-box" id="tierList" style="min-height: 60px;"></div>
+      <h3 style="font-family: 'Bangers', cursive; color: #fff; margin: 1.5rem 0 .5rem;">RIWAYAT KOMISI</h3>
+      <div class="result-box" id="commissions" style="min-height: 60px;">Memuat...</div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    if (!Auth.isLoggedIn()) location.href = '/login.html';
+    async function load() {
+      const res = await fetch('/api/affiliate/me', { headers: Auth.headers() });
+      const d = await res.json();
+      if (!d.ok) return;
+      document.getElementById('code').textContent = d.data.code;
+      document.getElementById('refUrl').value = d.data.referralUrl;
+      document.getElementById('cntReferrals').textContent = d.data.referrals.length;
+      document.getElementById('cntPending').textContent = 'Rp ' + d.data.summary.pending.toLocaleString('id-ID');
+      document.getElementById('cntPaid').textContent = 'Rp ' + d.data.summary.paid.toLocaleString('id-ID');
+
+      const tier = d.data.tier;
+      document.getElementById('tierBadge').textContent = tier.badge;
+      document.getElementById('tierName').textContent = tier.name.toUpperCase();
+      document.getElementById('tierRate').textContent = `Komisi: ${tier.rate}% per transaksi`;
+      document.getElementById('tierProgress').innerHTML = tier.next
+        ? `🎯 Butuh <b>${tier.next.referralsNeeded}</b> referral lagi untuk naik ke <b>${tier.next.name}</b> (komisi ${tier.next.rate}%)`
+        : '💎 Tier tertinggi tercapai!';
+
+      document.getElementById('tierList').innerHTML = d.data.allTiers.map(t => `
+        <div style="padding: .5rem; border-bottom: 1px solid rgba(255,255,255,.1); display: flex; justify-content: space-between; ${t.name === tier.name ? 'background: rgba(69,240,223,.1); border-radius: 6px;' : ''}">
+          <span>${t.badge} ${t.name}</span>
+          <span style="color: #45f0df;">${t.minReferrals}+ referral · ${t.rate}%</span>
+        </div>
+      `).join('');
+
+      document.getElementById('commissions').innerHTML = d.data.commissions.length ? d.data.commissions.map(x => `
+        <div style="padding: .5rem; border-bottom: 1px solid rgba(255,255,255,.1); display: flex; justify-content: space-between;">
+          <span>${x.referee_username}</span>
+          <span style="color: #45f0df;">+Rp ${x.amount.toLocaleString('id-ID')}</span>
+          <span style="color: ${x.status === 'paid' ? '#45f0df' : '#ff71ce'};">${x.status}</span>
+        </div>
+      `).join('') : 'Belum ada komisi.';
+    }
+    document.getElementById('btnCopy').onclick = () => {
+      const input = document.getElementById('refUrl');
+      input.select();
+      document.execCommand('copy');
+      alert('✅ Link dicopy!');
+    };
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>My Analytics — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .8rem; margin-bottom: 1.5rem; }
+    .kpi-card { background: rgba(0,0,0,.3); border-radius: 12px; padding: 1rem; text-align: center; }
+    .kpi-card .num { font-family: 'Orbitron', monospace; font-size: 1.8rem; color: #45f0df; }
+    .kpi-card .lbl { font-family: 'VT323', monospace; color: #fff9; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">ANALYTICS</p>
+      <h2 class="page-title">📊 MY DASHBOARD</h2>
+      <div class="kpi-grid" id="kpiGrid">Memuat...</div>
+      <h3 style="font-family: 'Bangers', cursive; color: #fff; margin: 1.5rem 0 .5rem;">🔥 TOP 5 PRESET</h3>
+      <div class="result-box" id="topPresets">Memuat...</div>
+      <h3 style="font-family: 'Bangers', cursive; color: #fff; margin: 1.5rem 0 .5rem;">💰 MARKETPLACE</h3>
+      <div class="kpi-grid" id="marketGrid">Memuat...</div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    if (!Auth.isLoggedIn()) location.href = '/login.html';
+    async function load() {
+      const res = await fetch('/api/user-analytics/dashboard', { headers: Auth.headers() });
+      const d = await res.json();
+      if (!d.ok) return alert('❌ ' + d.error);
+      const data = d.data;
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi-card"><div class="num">${data.totalPresets}</div><div class="lbl">PRESET</div></div>
+        <div class="kpi-card"><div class="num">${data.totalRenders}</div><div class="lbl">RENDER</div></div>
+        <div class="kpi-card"><div class="num">${data.successRate}%</div><div class="lbl">SUKSES</div></div>
+        <div class="kpi-card"><div class="num">Rp ${(data.totalEarnings || 0).toLocaleString('id-ID')}</div><div class="lbl">PENDAPATAN</div></div>
+      `;
+      document.getElementById('topPresets').innerHTML = data.topPresets.length
+        ? data.topPresets.map((p, i) => `<div style="padding: .5rem; border-bottom: 1px solid rgba(255,255,255,.1); display: flex; justify-content: space-between;"><span>#${i+1} ${p.name}</span><span style="color: #45f0df;">${p.render_count}× render</span></div>`).join('')
+        : 'Belum ada.';
+      document.getElementById('marketGrid').innerHTML = `
+        <div class="kpi-card"><div class="num">${data.market.total_published}</div><div class="lbl">PUBLISHED</div></div>
+        <div class="kpi-card"><div class="num">${data.market.total_downloads}</div><div class="lbl">DOWNLOAD</div></div>
+        <div class="kpi-card"><div class="num">${data.market.total_likes}</div><div class="lbl">LIKES</div></div>
+      `;
+    }
+    load();
+  </script>
+</body>
+</html>

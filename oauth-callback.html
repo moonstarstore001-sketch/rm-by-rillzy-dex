@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>OAuth Callback — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <section class="glass" style="text-align: center;">
+      <h2 class="page-title">⏳ LOGIN GOOGLE</h2>
+      <p class="page-desc" id="msg">Menyimpan sesi...</p>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const token = params.get('token'), user = params.get('user');
+    if (token && user) {
+      Auth.save(token, JSON.parse(decodeURIComponent(user)));
+      document.getElementById('msg').textContent = '✅ Berhasil!';
+      setTimeout(() => location.href = '/index.html', 800);
+    } else {
+      document.getElementById('msg').textContent = '❌ Gagal login.';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rillzy Dex — AM Web Engine</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#ff71ce" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&family=Orbitron:wght@500;800&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <div style="position:absolute;top:1.5rem;right:1.5rem;display:flex;gap:.5rem;flex-wrap:wrap;">
+      <a href="/login.html" class="btn btn-sm" id="navLogin">LOGIN</a>
+      <a href="/admin.html" class="btn btn-sm" id="navAdmin" style="display:none;">ADMIN</a>
+      <a href="/account-settings.html" class="btn btn-sm btn-secondary" id="navSettings" style="display:none;">SETTINGS</a>
+      <button class="btn btn-sm btn-secondary" id="navLogout" style="display:none;">LOGOUT</button>
+    </div>
+
+    <header class="glass">
+      <div class="logo-rillzy">RILLZY DEX</div>
+      <div class="sub-logo">AM Web · Alight Motion Rendering Engine</div>
+      <span class="status-aktif">🟢 LAYANAN AKTIF</span>
+      <h1>Alat Alight Motion di browser.</h1>
+      <p class="deskripsi-hero">
+        Buka preset, cari template, konversi link, lalu ekspor video langsung dari web tanpa install aplikasi berat.
+      </p>
+    </header>
+
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num">315</div><div class="stat-label">EFEK</div></div>
+      <div class="stat-card"><div class="stat-num">29</div><div class="stat-label">PRESET</div></div>
+      <div class="stat-card"><div class="stat-num">5</div><div class="stat-label">ASET</div></div>
+      <div class="stat-card"><div class="stat-num">🟢</div><div class="stat-label">AKTIF</div></div>
+    </div>
+
+    <section class="glass">
+      <p class="section-label">EDITOR PRESET</p>
+      <h2 class="section-title">PRESET PLAYER</h2>
+      <a class="alat-card" href="/preset-player.html">
+        <div class="alat-icon">🎬</div>
+        <h3>BUKA EDITOR</h3>
+        <p>Buka preset AM, sunting timeline, lalu ekspor video dari browser.</p>
+      </a>
+    </section>
+
+    <section class="glass">
+      <p class="section-label">ALAT</p>
+      <h2 class="section-title">ALAT TERSEDIA</h2>
+      <div class="alat-grid">
+        <a class="alat-card" href="/cari-preset.html"><div class="alat-icon">🔍</div><h3>CARI PRESET</h3><p>Temukan preset XML & 5MB.</p></a>
+        <a class="alat-card" href="/konversi-xml.html"><div class="alat-icon">🔄</div><h3>KONVERSI XML</h3><p>Ubah dan sesuaikan file preset AM.</p></a>
+        <a class="alat-card" href="/preset-maker.html"><div class="alat-icon">✏️</div><h3>PRESET MAKER</h3><p>Buat preset baru dari awal.</p></a>
+        <a class="alat-card" href="/preview-efek.html"><div class="alat-icon">👁️</div><h3>PREVIEW EFEK</h3><p>Uji efek dengan kontrol parameter.</p></a>
+        <a class="alat-card" href="/audio-studio.html"><div class="alat-icon">🎵</div><h3>AUDIO STUDIO</h3><p>Atur audio di preset.</p></a>
+        <a class="alat-card" href="/ai-generate.html"><div class="alat-icon">🤖</div><h3>AI GENERATOR</h3><p>Bikin preset dengan AI.</p></a>
+        <a class="alat-card" href="/collab-editor.html"><div class="alat-icon">👥</div><h3>COLLAB EDITOR</h3><p>Edit preset bareng teman.</p></a>
+        <a class="alat-card" href="/marketplace.html"><div class="alat-icon">🛍️</div><h3>MARKETPLACE</h3><p>Jual & beli preset.</p></a>
+        <a class="alat-card" href="/pricing.html"><div class="alat-icon">🎟️</div><h3>SUBSCRIPTION</h3><p>Upgrade ke Pro/Premium.</p></a>
+        <a class="alat-card" href="/affiliate.html"><div class="alat-icon">💸</div><h3>AFFILIATE</h3><p>Undang teman, dapat komisi.</p></a>
+        <a class="alat-card" href="/export-import.html"><div class="alat-icon">📦</div><h3>EXPORT/IMPORT</h3><p>Backup preset ke ZIP.</p></a>
+        <a class="alat-card" href="/my-analytics.html"><div class="alat-icon">📊</div><h3>MY ANALYTICS</h3><p>Statistik preset kamu.</p></a>
+        <a class="alat-card" href="/stream-broadcast.html"><div class="alat-icon">📡</div><h3>LIVE STREAM</h3><p>Stream render ke viewer.</p></a>
+        <a class="alat-card" href="/stream-watch.html"><div class="alat-icon">👁️</div><h3>WATCH LIVE</h3><p>Tonton render live.</p></a>
+        <a class="alat-card" href="/twofa-setup.html"><div class="alat-icon">🔐</div><h3>SETUP 2FA</h3><p>Amankan akun.</p></a>
+        <a class="alat-card" href="/user-guide.html"><div class="alat-icon">📚</div><h3>PANDUAN</h3><p>Semua fitur dijelaskan.</p></a>
+      </div>
+    </section>
+
+    <section class="glass">
+      <p class="section-label">AM RUNTIME API</p>
+      <h2 class="section-title">RENDER PRESET KE MP4</h2>
+      <div class="api-box">
+        <code>GET /api/effects</code><br />
+        <code>GET /api/presets</code><br />
+        <code>GET /api/health</code><br />
+        <code>GET /api/market/trending</code><br />
+        <code>POST /api/render</code>
+      </div>
+    </section>
+
+    <footer class="glass">
+      <p>RILLZY DEX · AM Web Engine</p>
+      <p style="margin-top: 0.5rem;">Kontak: <a href="mailto:moonstarstore001@gmail.com">moonstarstore001@gmail.com</a></p>
+      <div style="margin-top: 1rem; display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap; font-size: .9rem;">
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="/terms.html">Terms of Service</a>
+        <a href="/cookies.html">Cookie Policy</a>
+        <a href="#" id="cookieSettingsLink">Cookie Settings</a>
+      </div>
+    </footer>
+  </div>
+
+  <script src="/auth.js"></script>
+  <script src="/main.js"></script>
+  <script src="/cookie-consent.js"></script>
+  <script src="/onboarding.js"></script>
+  <script src="/abtest.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    if (Auth.isLoggedIn()) {
+      const u = Auth.user();
+      document.getElementById('navLogin').style.display = 'none';
+      document.getElementById('navSettings').style.display = 'inline-block';
+      document.getElementById('navLogout').style.display = 'inline-block';
+      if (u.role === 'admin') document.getElementById('navAdmin').style.display = 'inline-block';
+    }
+    document.getElementById('navLogout').onclick = () => { Auth.logout(); location.reload(); };
+    document.getElementById('cookieSettingsLink').onclick = (e) => { e.preventDefault(); CookieConsent.showSettings(); };
+  </script>
+</body>
+</html>

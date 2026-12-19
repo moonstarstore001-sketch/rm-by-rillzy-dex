@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Preset Player — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .progress-wrap { margin-top: 1rem; background: rgba(0,0,0,.35); border-radius: 999px; overflow: hidden; height: 18px; display: none; }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #ff71ce, #01cdfe); transition: width .3s ease; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">EDITOR PRESET</p>
+      <h2 class="page-title">🎬 PRESET PLAYER</h2>
+      <div class="form-field"><label>Pilih file XML</label><input type="file" id="presetFile" accept=".xml,.txt" /></div>
+      <div class="form-field"><label>Nama preset</label><input type="text" id="presetName" placeholder="Glitch Neon" /></div>
+      <button class="btn" id="btnLoad">MUAT</button>
+      <button class="btn btn-secondary" id="btnUpload">SIMPAN</button>
+      <button class="btn" id="btnExport">EKSPOR MP4</button>
+      <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="result-box" id="output">Belum ada preset dimuat.</div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    const fileInput = document.getElementById('presetFile');
+    const nameInput = document.getElementById('presetName');
+    const output = document.getElementById('output');
+    const progressBar = document.getElementById('progressBar');
+    const progressWrap = document.getElementById('progressWrap');
+    let currentXml = '', currentFile = null, activeRenderId = null;
+
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    const ws = new WebSocket(`${proto}://${location.host}/ws`);
+    ws.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'render' && msg.renderId === activeRenderId) {
+        progressBar.style.width = msg.progress + '%';
+        output.textContent = `⏳ Render #${msg.renderId} — ${msg.progress}%`;
+        if (msg.status === 'done') {
+          output.textContent = `✅ Render selesai!\nFile: ${msg.renderId}.mp4`;
+          progressWrap.style.display = 'none';
+          activeRenderId = null;
+        }
+      }
+    };
+
+    fileInput.addEventListener('change', e => { currentFile = e.target.files[0]; });
+    document.getElementById('btnLoad').addEventListener('click', () => {
+      if (!currentFile) return output.textContent = '❌ Pilih file XML dulu.';
+      const reader = new FileReader();
+      reader.onload = e => { currentXml = e.target.result; output.textContent = `✅ Dimuat (${(currentXml.length/1024).toFixed(1)} KB)`; };
+      reader.readAsText(currentFile);
+    });
+    document.getElementById('btnUpload').addEventListener('click', async () => {
+      if (!currentFile) return output.textContent = '❌ Pilih file dulu.';
+      if (!Auth.isLoggedIn()) return output.textContent = '❌ Login dulu.';
+      output.textContent = '⏳ Mengupload...';
+      try {
+        const fd = new FormData();
+        fd.append('file', currentFile);
+        fd.append('name', nameInput.value || currentFile.name);
+        fd.append('tags', 'upload');
+        const res = await fetch('/api/upload/preset', { method: 'POST', headers: Auth.headers(), body: fd });
+        const d = await res.json();
+        if (!d.ok) throw new Error(d.error);
+        output.textContent = `✅ Tersimpan #${d.data.id}`;
+      } catch (e) { output.textContent = '❌ ' + e.message; }
+    });
+    document.getElementById('btnExport').addEventListener('click', async () => {
+      if (!currentXml) return output.textContent = '❌ Muat preset dulu.';
+      output.textContent = '🚀 Mengirim...';
+      progressBar.style.width = '0%';
+      progressWrap.style.display = 'block';
+      try {
+        const res = await fetch('/api/render', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...Auth.headers() },
+          body: JSON.stringify({ xml: currentXml, name: nameInput.value || 'preset', format: 'mp4' })
+        });
+        const d = await res.json();
+        if (!d.ok) throw new Error(d.error);
+        activeRenderId = d.data.renderId;
+        output.textContent = `⏳ Render #${activeRenderId} dimulai...`;
+      } catch (e) { progressWrap.style.display = 'none'; output.textContent = '❌ ' + e.message; }
+    });
+  </script>
+</body>
+</html>

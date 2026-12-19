@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Preset Maker — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">ALAT</p>
+      <h2 class="page-title">✏️ PRESET MAKER</h2>
+      <div class="form-field"><label>Nama preset</label><input id="n" /></div>
+      <div class="form-field"><label>Durasi (detik)</label><input id="d" type="number" value="5" /></div>
+      <div class="form-field"><label>Efek (pisahkan koma)</label><input id="e" placeholder="Blur,Glow,Glitch" /></div>
+      <button class="btn" id="btnGen">BUAT PRESET</button>
+      <button class="btn btn-secondary" id="btnSave" style="display:none;">SIMPAN KE DB</button>
+      <div class="result-box" id="out">XML akan muncul di sini.</div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    let lastXml = '';
+    document.getElementById('btnGen').onclick = () => {
+      const n = document.getElementById('n').value || 'Untitled';
+      const d = document.getElementById('d').value || 5;
+      const e = document.getElementById('e').value.split(',').map(s => s.trim()).filter(Boolean);
+      const fx = e.map(x => `    <effect name="${x}" />`).join('\n');
+      lastXml = `<preset name="${n}" duration="${d}">\n  <effects>\n${fx}\n  </effects>\n</preset>`;
+      document.getElementById('out').textContent = lastXml;
+      document.getElementById('btnSave').style.display = 'inline-block';
+    };
+    document.getElementById('btnSave').onclick = async () => {
+      if (!Auth.isLoggedIn()) return alert('Login dulu.');
+      const res = await fetch('/api/presets', {
+        method: 'POST',
+        headers: { ...Auth.headers(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: document.getElementById('n').value || 'Untitled', xml: lastXml, tags: document.getElementById('e').value.split(',').map(s => s.trim()).filter(Boolean) })
+      });
+      const d = await res.json();
+      document.getElementById('out').textContent += '\n\n' + (d.ok ? `✅ Tersimpan #${d.data.id}` : '❌ ' + d.error);
+    };
+  </script>
+</body>
+</html>

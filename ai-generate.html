@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Generator — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">AI</p>
+      <h2 class="page-title">🤖 AI PRESET GENERATOR</h2>
+      <div class="form-field"><label>Deskripsi</label><textarea id="prompt" placeholder="Contoh: preset glitch neon untuk intro 5 detik"></textarea></div>
+      <div class="form-field"><label>Durasi (detik)</label><input id="duration" type="number" value="5" /></div>
+      <button class="btn" id="btnGen">GENERATE XML</button>
+      <button class="btn btn-secondary" id="btnSave" style="display:none;">SIMPAN</button>
+      <div class="result-box" id="out" style="max-height:400px;overflow:auto;">Belum ada.</div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    const out = document.getElementById('out');
+    let lastXml = '';
+    document.getElementById('btnGen').onclick = async () => {
+      if (!Auth.isLoggedIn()) return out.textContent = '❌ Login dulu.';
+      out.textContent = '🤖 AI berpikir...';
+      try {
+        const res = await fetch('/api/ai/generate', { method: 'POST', headers: { ...Auth.headers(), 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: document.getElementById('prompt').value, duration: Number(document.getElementById('duration').value) }) });
+        const d = await res.json();
+        if (!d.ok) throw new Error(d.error);
+        lastXml = d.data.xml;
+        out.textContent = `✅ Mode: ${d.data.mode}\n\n` + lastXml;
+        document.getElementById('btnSave').style.display = 'inline-block';
+      } catch (e) { out.textContent = '❌ ' + e.message; }
+    };
+    document.getElementById('btnSave').onclick = async () => {
+      if (!lastXml) return;
+      const res = await fetch('/api/presets', { method: 'POST', headers: { ...Auth.headers(), 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'AI: ' + document.getElementById('prompt').value.slice(0, 30), xml: lastXml, tags: ['ai-generated'] }) });
+      const d = await res.json();
+      out.textContent += '\n\n' + (d.ok ? `✅ Tersimpan #${d.data.id}` : '❌ ' + d.error);
+    };
+  </script>
+</body>
+</html>

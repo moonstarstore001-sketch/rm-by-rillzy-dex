@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Seller Dashboard — Rillzy Dex</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="/index.html">← Kembali</a>
+    <section class="glass">
+      <p class="section-label">SELLER</p>
+      <h2 class="page-title">💰 SELLER DASHBOARD</h2>
+      <div style="text-align:center;padding:2rem;background:rgba(0,0,0,.3);border-radius:16px;margin-bottom:1rem;">
+        <div style="font-family:'Orbitron',monospace;font-size:3rem;color:#45f0df;" id="balance">0</div>
+        <div style="font-family:'VT323',monospace;color:#fffa;">SALDO (IDR)</div>
+      </div>
+      <button class="btn" id="btnWithdraw">WITHDRAW</button>
+      <h3 style="font-family:'Bangers',cursive;color:#fff;margin:1.5rem 0 .5rem;">PENJUALAN</h3>
+      <div class="result-box" id="sales" style="min-height:100px;">Memuat...</div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/whatsapp-popup.js"></script>
+  <script>
+    if (!Auth.isLoggedIn()) location.href = '/login.html';
+    async function load() {
+      const [bRes, sRes] = await Promise.all([
+        fetch('/api/payment/balance', { headers: Auth.headers() }),
+        fetch('/api/payment/sales', { headers: Auth.headers() })
+      ]);
+      const b = await bRes.json(), s = await sRes.json();
+      document.getElementById('balance').textContent = (b.data?.balance || 0).toLocaleString('id-ID');
+      document.getElementById('sales').innerHTML = !s.ok || !s.data.length ? 'Belum ada.' : s.data.map(t => `
+        <div style="padding:.6rem;border-bottom:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between;">
+          <span>${t.order_id}</span>
+          <span style="color:#45f0df;">+Rp ${t.seller_amount.toLocaleString('id-ID')}</span>
+          <span style="color:${t.status === 'paid' ? '#45f0df' : '#ff71ce'};">${t.status}</span>
+        </div>
+      `).join('');
+    }
+    document.getElementById('btnWithdraw').onclick = async () => {
+      const amount = Number(prompt('Amount (IDR):'));
+      if (!amount) return;
+      const res = await fetch('/api/payment/withdraw', { method: 'POST', headers: { ...Auth.headers(), 'Content-Type': 'application/json' }, body: JSON.stringify({ amount }) });
+      const d = await res.json();
+      alert(d.ok ? '✅ ' + d.message : '❌ ' + d.error);
+      load();
+    };
+    load();
+  </script>
+</body>
+</html>
